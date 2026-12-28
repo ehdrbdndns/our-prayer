@@ -107,6 +107,12 @@ export interface PrayerTopicType {
   priority: PrayerTopicPriority;
   created_date: number;
   updated_date: number;
+  category_id?: string | null; // 없거나 null이거나 모르는 값이면 카테고리 없음
+}
+
+export interface PrayerTopicCategoryType {
+  category_id: string;
+  name: string;
 }
 
 export type PrayerTopicDailyCheckType = {

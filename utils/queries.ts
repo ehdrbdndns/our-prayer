@@ -1,7 +1,7 @@
 import api from '@/utils/axios';
-import { AppInfoType, AppNoticeType, BibleType, HistoryType, LectureResponseType, PlanDetailResponseType, PlanResponseType, PrayerTopicDailyCheckType, PrayerTopicType, QuestionReplyType, QuestionType, UserType } from '@/utils/dataType';
+import { AppInfoType, AppNoticeType, BibleType, HistoryType, LectureResponseType, PlanDetailResponseType, PlanResponseType, PrayerTopicCategoryType, PrayerTopicDailyCheckType, PrayerTopicType, QuestionReplyType, QuestionType, UserType } from '@/utils/dataType';
 import { calculateToday } from '@/utils/date';
-import { getPrayerTopicCheckMap, getPrayerTopicList } from '@/utils/prayerTopicStorage';
+import { getFoldedPrayerTopicCategoryIds, getPrayerTopicCategoryList, getPrayerTopicCheckMap, getPrayerTopicList } from '@/utils/prayerTopicStorage';
 import { useNetInfo } from '@react-native-community/netinfo';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
@@ -218,6 +218,30 @@ export const usePrayerTopicQuery = () => {
     queryKey: ['prayerTopic'],
     queryFn: async () => {
       return await getPrayerTopicList();
+    },
+    placeholderData: [],
+    staleTime: 2 * 60 * 1000, // 2분
+    gcTime: 2 * 60 * 1000, // 2분
+  });
+}
+
+export const usePrayerTopicCategoryQuery = () => {
+  return useQuery<PrayerTopicCategoryType[]>({
+    queryKey: ['prayerTopicCategory'],
+    queryFn: async () => {
+      return await getPrayerTopicCategoryList();
+    },
+    placeholderData: [],
+    staleTime: 2 * 60 * 1000, // 2분
+    gcTime: 2 * 60 * 1000, // 2분
+  });
+}
+
+export const usePrayerTopicFoldedQuery = () => {
+  return useQuery<string[]>({
+    queryKey: ['prayerTopicFolded'],
+    queryFn: async () => {
+      return await getFoldedPrayerTopicCategoryIds();
     },
     placeholderData: [],
     staleTime: 2 * 60 * 1000, // 2분

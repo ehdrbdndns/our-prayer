@@ -25,6 +25,8 @@ export default function StackLayout() {
       <Stack.Screen name="requestQuestion" />
       <Stack.Screen name="question" />
       <Stack.Screen name="introducePastor" />
+      <Stack.Screen name="prayerCategoryList" />
+      <Stack.Screen name="prayerCategoryEdit" />
       <Stack.Screen name="freePrayerSetup" />
       <Stack.Screen name="freePrayer" options={{ animation: 'fade' }} />
     </Stack>

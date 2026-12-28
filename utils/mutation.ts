@@ -1,6 +1,6 @@
 import api from '@/utils/axios';
 import { HistoryType, PlanResponseType, PlanType, PrayerTopicPriority, PrayerTopicType, QuestionType } from '@/utils/dataType';
-import { createPrayerTopic, deletePrayerTopic, restorePrayerTopic, togglePrayerTopicChecked, updatePrayerTopic } from '@/utils/prayerTopicStorage';
+import { applyPrayerTopicCategoryFold, createPrayerTopic, deletePrayerTopic, deletePrayerTopicCategory, restorePrayerTopic, savePrayerTopicCategory, setPrayerTopicCategoryFolded, togglePrayerTopicChecked, updatePrayerTopic } from '@/utils/prayerTopicStorage';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import * as SecureStore from 'expo-secure-store';
 import { useEffect, useState } from 'react';
@@ -413,11 +413,13 @@ export const useCreatePrayerTopicMutation = () => {
     mutationFn: async ({
       content,
       priority,
+      category_id,
     }: {
       content: string;
       priority: PrayerTopicPriority;
+      category_id: string | null;
     }) => {
-      return await createPrayerTopic({ content, priority });
+      return await createPrayerTopic({ content, priority, category_id });
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['prayerTopic'] });
@@ -437,12 +439,14 @@ export const useUpdatePrayerTopicMutation = () => {
       prayer_topic_id,
       content,
       priority,
+      category_id,
     }: {
       prayer_topic_id: string;
       content: string;
       priority: PrayerTopicPriority;
+      category_id: string | null;
     }) => {
-      return await updatePrayerTopic({ prayer_topic_id, content, priority });
+      return await updatePrayerTopic({ prayer_topic_id, content, priority, category_id });
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['prayerTopic'] });
@@ -521,6 +525,60 @@ export const useRestorePrayerTopicMutation = () => {
     },
     onError: (error, params, context) => {
       console.error('onError', error, params, context);
+    },
+  });
+}
+
+export const useSavePrayerTopicCategoryMutation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: savePrayerTopicCategory,
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['prayerTopicCategory'] }),
+        queryClient.invalidateQueries({ queryKey: ['prayerTopic'] }),
+      ]);
+    },
+    onError: (error, params, context) => {
+      console.error('onError', error, params, context);
+    },
+  });
+}
+
+export const useDeletePrayerTopicCategoryMutation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: deletePrayerTopicCategory,
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['prayerTopicCategory'] }),
+        queryClient.invalidateQueries({ queryKey: ['prayerTopicFolded'] }),
+        queryClient.invalidateQueries({ queryKey: ['prayerTopic'] }),
+      ]);
+    },
+    onError: (error, category_id, context) => {
+      console.error('onError', error, category_id, context);
+    },
+  });
+}
+
+export const useFoldPrayerTopicCategoryMutation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ category_id, isFolded }: { category_id: string; isFolded: boolean }) => {
+      return await setPrayerTopicCategoryFolded(category_id, isFolded);
+    },
+    onMutate: ({ category_id, isFolded }) => {
+      queryClient.setQueryData<string[]>(['prayerTopicFolded'], (prev = []) => (
+        applyPrayerTopicCategoryFold(prev, category_id, isFolded)
+      ));
+    },
+    onError: (error, params, context) => {
+      console.error('onError', error, params, context);
+      queryClient.invalidateQueries({ queryKey: ['prayerTopicFolded'] });
     },
   });
 }
