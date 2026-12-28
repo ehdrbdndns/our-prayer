@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   backgroundFilter: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: "rgba(15, 20, 26, 0.8)",
   },
   header: {

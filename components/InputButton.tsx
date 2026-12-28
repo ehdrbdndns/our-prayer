@@ -2,7 +2,7 @@ import Delete from '@/assets/images/icon/delete.svg';
 import Send from "@/assets/images/icon/send.svg";
 import { moderateScale, normalizeFontSize, scaleHeight } from "@/utils/style";
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, StyleSheet, TextInput, TouchableOpacity, View } from "react-native";
+import { Alert, KeyboardAvoidingView, Platform, StyleSheet, TextInput, type TextInputInstance, TouchableOpacity, View } from "react-native";
 import PrimaryButton from "./button/PrimaryButton";
 import { MediumText } from "./text/MediumText";
 import { RegularText } from './text/RegularText';
@@ -16,7 +16,7 @@ export const QUESTION_CONTENT_MAX_LENGTH = 20000;
 
 export default function InputButton({ onSubmit, placeholder }: inputButtonProps) {
 
-  const textInputRef = useRef<TextInput>(null);
+  const textInputRef = useRef<TextInputInstance>(null);
   const [text, setText] = useState('');
   const [isInputVisible, setIsInputVisible] = useState(false);
 
@@ -159,7 +159,7 @@ const styles = StyleSheet.create({
     paddingVertical: moderateScale(12),
   },
   backgroundFilter: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(30, 30, 30, 0.8)'
   },
   inputTriggerContainer: {

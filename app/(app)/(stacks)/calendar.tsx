@@ -227,7 +227,7 @@ export default function CalendarPage() {
         <View style={styles.container}>
           <Calendar
             onDayPress={onPressDay}
-            renderHeader={(date?: XDate) => (
+            renderHeader={(date?: { toString: (format: string) => string }) => (
               date ? (
                 <MediumText>
                   {date.toString('yyyy년 MM월')}
@@ -321,7 +321,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: moderateScale(10),
   },
   emptyQuestion: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
   },

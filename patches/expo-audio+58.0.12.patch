@@ -1,0 +1,75 @@
+diff --git a/node_modules/expo-audio/ios/AudioModule.swift b/node_modules/expo-audio/ios/AudioModule.swift
+index 6d26c72..5faae41 100644
+--- a/node_modules/expo-audio/ios/AudioModule.swift
++++ b/node_modules/expo-audio/ios/AudioModule.swift
+@@ -260,6 +260,7 @@ public class AudioModule: Module {
+       }
+ 
+       Function("pause") { player in
++        player.isPlaybackRequested = false
+         player.ref.pause()
+         if !player.keepAudioSessionActive {
+           self.deactivateSession()
+@@ -699,7 +700,8 @@ public class AudioModule: Module {
+       guard let self, self.audioEnabled.withLock({ $0 }), self.applySessionActive(true) else {
+         return
+       }
+-      if options.contains(.shouldResume) {
++      // With duckOthers only calls, Siri and alarms interrupt the app, so always continue after them.
++      if options.contains(.shouldResume) || self.interruptionMode == .duckOthers {
+         self.resumeInterruptedPlayers()
+       }
+     }
+@@ -714,6 +716,7 @@ public class AudioModule: Module {
+ 
+     switch reason {
+     case .oldDeviceUnavailable:
++      registry.allPlayers.values.forEach { $0.isPlaybackRequested = false }
+       pauseAllPlayers()
+     default:
+       break
+@@ -778,6 +781,15 @@ public class AudioModule: Module {
+     }
+ #endif
+ 
++    // iOS stops AVPlayer during an interruption even with duckOthers.
++    if interruptionMode == .duckOthers {
++      registry.allPlayers.values.forEach { player in
++        if player.isPlaybackRequested && !player.isPlaying {
++          player.resumePlayback()
++        }
++      }
++    }
++
+     interruptedPlayers.removeAll()
+     playerVolumes.removeAll()
+   }
+diff --git a/node_modules/expo-audio/ios/AudioPlayer.swift b/node_modules/expo-audio/ios/AudioPlayer.swift
+index 0f68a52..fb80ea2 100644
+--- a/node_modules/expo-audio/ios/AudioPlayer.swift
++++ b/node_modules/expo-audio/ios/AudioPlayer.swift
+@@ -20,6 +20,8 @@ public class AudioPlayer: SharedRef<AVPlayer>, Playable, LockScreenPlayable {
+   }
+   let interval: Double
+   var wasPlaying = false
++  /// True from play() until pause() or the end of the file, also while the system has stopped the player.
++  var isPlaybackRequested = false
+   var isPaused: Bool {
+     ref.rate == 0.0
+   }
+@@ -117,6 +119,7 @@ public class AudioPlayer: SharedRef<AVPlayer>, Playable, LockScreenPlayable {
+   }
+ 
+   func play(at rate: Float) {
++    isPlaybackRequested = true
+     ref.actionAtItemEnd = isLooping ? .advance : .pause
+     if isLooping {
+       enqueueNextLoopItem()
+@@ -488,6 +491,7 @@ public class AudioPlayer: SharedRef<AVPlayer>, Playable, LockScreenPlayable {
+       }
+ 
+       if !self.isLooping {
++        self.isPlaybackRequested = false
+         let currentTime = finishedItem.duration.seconds
+         self.updateStatus(with: [
+           "playing": false,

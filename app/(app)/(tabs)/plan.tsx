@@ -281,7 +281,7 @@ const styles = StyleSheet.create({
     resizeMode: "cover"
   },
   imageFilter: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     borderRadius: moderateScale(8),
     opacity: 0.6
   },

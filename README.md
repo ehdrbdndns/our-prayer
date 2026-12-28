@@ -25,20 +25,20 @@ iOS와 Android에 실제 배포되어 운영되고 있습니다.
 #### Core Stack
 | Library | Version | Description |
 |-------|---------|-------------|
-| Expo | ^54.0.0 | React Native 기반 앱 프레임워크 및 빌드 플랫폼 |
-| React Native | ^0.81.5 | 모바일 앱 프레임워크 |
-| React | 19.1.0 | UI 구성 라이브러리 |
-| TypeScript | ~5.9.2 | 정적 타입을 통한 안정성 확보 |
-| Expo Router | ~6.0.15 | 파일 기반 라우팅 |
+| Expo | ^58.1.5 | React Native 기반 앱 프레임워크 및 빌드 플랫폼 |
+| React Native | 0.88.2 | 모바일 앱 프레임워크 |
+| React | 19.3.0 | UI 구성 라이브러리 |
+| TypeScript | ~6.0.3 | 정적 타입을 통한 안정성 확보 |
+| Expo Router | ~58.1.2 | 파일 기반 라우팅 |
 
 #### Expo Ecosystem
 | Library | Version | Description |
 |-------|---------|-------------|
-| Expo Router | ~6.0.15 | 파일 기반 라우팅 |
-| expo-notifications | ~0.32.13 | 푸시 알림 |
-| expo-av | ~16.0.7 | 오디오/비디오 처리 |
-| expo-file-system | ~19.0.19 | 로컬 파일 접근 |
-| expo-secure-store | ~15.0.7 | 보안 저장소 |
+| Expo Router | ~58.1.2 | 파일 기반 라우팅 |
+| expo-notifications | ~58.1.12 | 푸시 알림 |
+| expo-audio | ~58.0.12 | 오디오 처리 |
+| expo-file-system | ~58.0.18 | 로컬 파일 접근 |
+| expo-secure-store | ~58.0.4 | 보안 저장소 |
 
 #### 3rd‑party
 | Library | Version | Description |
@@ -48,7 +48,7 @@ iOS와 Android에 실제 배포되어 운영되고 있습니다.
 | @react-native-async-storage/async-storage | 2.2.0 | 로컬 저장소 |
 | react-native-calendars | ^1.1313.0 | 캘린더 UI |
 | react-native-countdown-circle-timer | ^3.2.1 | 타이머 UI |
-| @react-native-community/netinfo | ^11.4.1 | 네트워크 상태 감지 |
+| @react-native-community/netinfo | 12.0.1 | 네트워크 상태 감지 |
 
 ### 2) Backend
 
@@ -82,7 +82,7 @@ https://github.com/user-attachments/assets/773587ad-f1a3-43e8-9dc1-b40792a4c5be
 - 오디오로 나오는 기도 가이드를 듣고, 따라가며 부담 없이 기도에 집중
 
 **기술적 포인트**
-- `expo-av` + FileSystem 캐시로 오디오 재생 안정화 (`classes/Amp.ts`, `utils/audioFile.ts`)
+- `expo-audio` + FileSystem 캐시로 오디오 재생 안정화 (`classes/Amp.ts`, `classes/Sound.ts`, `utils/audioFile.ts`)
 - 타이머 진행 상태를 로컬에 저장해 중단/복귀 흐름 제공 (`ASYNC_IS_PRAYING`)
 
 ### 3) 📊 기도 기록/통계

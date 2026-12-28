@@ -124,7 +124,7 @@ export default function FreePrayerPage() {
   const [isBgmMute, setIsBgmMute] = useState(false);
   const [mode, setMode] = useState<"timer" | "topic">("timer");
 
-  const appState = useRef(AppState.currentState);
+  const appState = useRef(AppState.currentState as AppStateStatus);
   const [appStateVisible, setAppStateVisible] = useState(appState.current);
 
   const repeatCountRef = useRef(0);

@@ -8,8 +8,8 @@ import { confirmDiscard } from '@/utils/confirmDiscard';
 import { PRAYER_TOPIC_PRIORITY_LABEL } from '@/utils/prayerTopicStorage';
 import { moderateScale, normalizeFontSize } from '@/utils/style';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Alert, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, TextInput, type TextInputInstance, TouchableOpacity, View } from 'react-native';
+import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const MAX_PRAYER_TOPIC_LENGTH = 120;
 const PRIORITY_OPTIONS: PrayerTopicPriority[] = ['high', 'medium', 'low'];
@@ -31,8 +31,10 @@ type PrayerTopicSheetProps = {
 
 export function PrayerTopicSheet({ topic, categories, isSaving, onClose, onSubmit, onDelete }: PrayerTopicSheetProps) {
   const insets = useSafeAreaInsets();
-  const inputRef = useRef<TextInput>(null);
-  const scrollRef = useRef<ScrollView>(null);
+  // 시트는 탭 바까지 덮으므로 iOS에서는 탭 바 높이가 빠진 창의 여백을 쓴다.
+  const bottomInset = Platform.OS === 'ios' ? initialWindowMetrics?.insets.bottom ?? insets.bottom : insets.bottom;
+  const inputRef = useRef<TextInputInstance>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const [isKeyboardVisible, setKeyboardVisible] = useState(false);
   const [openPicker, setOpenPicker] = useState<'category' | 'priority' | null>(null);
 
@@ -136,7 +138,7 @@ export function PrayerTopicSheet({ topic, categories, isSaving, onClose, onSubmi
         <View
           style={[
             styles.sheet,
-            { paddingBottom: moderateScale(12) + (isKeyboardVisible ? 0 : insets.bottom) },
+            { paddingBottom: moderateScale(12) + (isKeyboardVisible ? 0 : bottomInset) },
           ]}
         >
           <View style={styles.header}>

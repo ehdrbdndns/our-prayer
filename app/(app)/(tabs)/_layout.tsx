@@ -1,6 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 
-import { Icon, Label, NativeTabs, VectorIcon } from 'expo-router/unstable-native-tabs';
+import { NativeTabs } from 'expo-router/unstable-native-tabs';
 
 export default function TabLayout() {
   return (
@@ -11,20 +11,20 @@ export default function TabLayout() {
       disableTransparentOnScrollEdge
     >
       <NativeTabs.Trigger name="index">
-        <Icon src={<VectorIcon family={Feather} name="home" />} />
-        <Label>홈</Label>
+        <NativeTabs.Trigger.Icon src={<NativeTabs.Trigger.VectorIcon family={Feather} name="home" />} />
+        <NativeTabs.Trigger.Label>홈</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="plan">
-        <Icon src={<VectorIcon family={Feather} name="book-open" />} />
-        <Label>기도 플랜</Label>
+        <NativeTabs.Trigger.Icon src={<NativeTabs.Trigger.VectorIcon family={Feather} name="book-open" />} />
+        <NativeTabs.Trigger.Label>기도 플랜</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="prayer-topic">
-        <Icon src={<VectorIcon family={Feather} name="check-square" />} />
-        <Label>기도 제목</Label>
+        <NativeTabs.Trigger.Icon src={<NativeTabs.Trigger.VectorIcon family={Feather} name="check-square" />} />
+        <NativeTabs.Trigger.Label>기도 제목</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="mypage">
-        <Icon src={<VectorIcon family={Feather} name="settings" />} />
-        <Label>설정</Label>
+        <NativeTabs.Trigger.Icon src={<NativeTabs.Trigger.VectorIcon family={Feather} name="settings" />} />
+        <NativeTabs.Trigger.Label>설정</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
     </NativeTabs>
   );

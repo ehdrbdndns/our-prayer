@@ -20,7 +20,8 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 const UNDO_DURATION_MS = 4000;
 const SCROLL_DELAY_MS = 100;
-const UNDO_BAR_TAB_OFFSET = Platform.OS === 'ios' ? 72 : 114;
+// iOS에서는 insets.bottom에 탭 바 높이가 들어 있다.
+const UNDO_BAR_TAB_OFFSET = Platform.OS === 'ios' ? 23 : 114;
 
 type DeletedTopicState = {
   topic: PrayerTopicType;
@@ -268,7 +269,7 @@ export default function PrayerTopicPage() {
             <RegularText style={styles.emptyText} fontSize={15} lineHeight={moderateScale(24)} color="#B3B3B3" textAlign="center">
               아직 기도 제목이 없어요.
             </RegularText>
-          ) : null}
+          ) : undefined}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.listContent}
         />

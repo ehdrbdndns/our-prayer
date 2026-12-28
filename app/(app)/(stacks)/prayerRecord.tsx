@@ -11,7 +11,7 @@ import { moderateScale } from "@/utils/style";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Alert, Keyboard, KeyboardAvoidingView, Platform, StyleSheet, TextInput, TouchableWithoutFeedback, View } from "react-native";
+import { Alert, Keyboard, KeyboardAvoidingView, Platform, StyleSheet, TextInput, type TextInputInstance, TouchableWithoutFeedback, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useAppContext } from '@/contexts/AppContext';
@@ -32,7 +32,7 @@ export default function PrayerRecord() {
   const [isSaving, setIsSaving] = useState(false);
   const [isCreating, setIsCreating] = useState(true);
   const [historyId, setHistoryId] = useState<string | null>(null);
-  const textInputRef = useRef<TextInput>(null); // TextInput의 참조 생성
+  const textInputRef = useRef<TextInputInstance>(null); // TextInput의 참조 생성
   const hasCreatedRef = useRef(false);
 
   const { mutateAsync: insertPrayerHistory } = useHistoryMutation()
@@ -130,7 +130,7 @@ export default function PrayerRecord() {
   return (
     <>
       <View
-        style={{ ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(15, 20, 26, 0.4)' }}
+        style={{ ...StyleSheet.absoluteFill, backgroundColor: 'rgba(15, 20, 26, 0.4)' }}
       />
       <TouchableWithoutFeedback
         onPress={() => {

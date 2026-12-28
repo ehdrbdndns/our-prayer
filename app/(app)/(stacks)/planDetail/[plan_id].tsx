@@ -370,7 +370,7 @@ export default function PlanDetailPage() {
 
 const styles = StyleSheet.create({
   backgroundFilter: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(15, 20, 26, 0.8)'
   },
   headerPrefix: {

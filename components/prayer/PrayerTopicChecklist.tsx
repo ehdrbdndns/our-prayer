@@ -63,7 +63,7 @@ export default function PrayerTopicChecklist({ style }: PrayerTopicChecklistProp
             </RegularText>
           </View>
         )}
-        ListEmptyComponent={isLoading ? null : (
+        ListEmptyComponent={isLoading ? undefined : (
           <RegularText style={styles.emptyText} fontSize={15} lineHeight={moderateScale(24)} color="#B3B3B3" textAlign="center">
             아직 기도 제목이 없어요.
           </RegularText>

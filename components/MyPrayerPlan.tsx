@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
     gap: moderateScale(8)
   },
   cardFilter: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     borderRadius: moderateScale(8),
     opacity: 0.6
   },

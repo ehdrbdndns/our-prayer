@@ -12,8 +12,7 @@ import { useDeletePrayerTopicCategoryMutation, useSavePrayerTopicCategoryMutatio
 import { getPrayerTopicCategoryNameError, normalizePrayerTopicCategoryName, sortPrayerTopics } from '@/utils/prayerTopicStorage';
 import { usePrayerTopicCategoryQuery, usePrayerTopicQuery } from '@/utils/queries';
 import { moderateScale, normalizeFontSize } from '@/utils/style';
-import { useNavigation, usePreventRemove } from '@react-navigation/native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -41,7 +40,6 @@ type PrayerCategoryFormProps = {
 }
 
 function PrayerCategoryForm({ categoryId, ...props }: PrayerCategoryFormProps) {
-  const navigation = useNavigation();
   // 저장한 뒤 닫히는 동안 방금 만든 이름이 중복으로 보이지 않도록 처음 읽은 목록을 계속 쓴다.
   const [categories] = useState(props.categories);
   const [topics] = useState(props.topics);
@@ -52,6 +50,7 @@ function PrayerCategoryForm({ categoryId, ...props }: PrayerCategoryFormProps) {
   const [name, setName] = useState(initialName);
   const [selectedIds, setSelectedIds] = useState(initialIds);
   const [isDone, setDone] = useState(false);
+  const [isDiscarded, setDiscarded] = useState(false);
 
   const { mutate: saveCategory, isPending: isSaving } = useSavePrayerTopicCategoryMutation();
   const { mutate: deleteCategory, isPending: isDeleting } = useDeletePrayerTopicCategoryMutation();
@@ -82,8 +81,11 @@ function PrayerCategoryForm({ categoryId, ...props }: PrayerCategoryFormProps) {
     ? []
     : SUGGESTED_NAMES.filter((item) => !categories.some((category) => category.name === item));
 
-  usePreventRemove(isDirty && !isDone, ({ data }) => {
-    confirmDiscard(() => navigation.dispatch(data.action));
+  usePreventRemove(isDirty && !isDone && !isDiscarded, ({ repeat }) => {
+    confirmDiscard(() => {
+      setDiscarded(true);
+      repeat();
+    });
   });
 
   // 나가기 확인이 풀린 다음에 이전 화면으로 돌아간다.

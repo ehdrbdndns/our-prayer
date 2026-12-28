@@ -6,12 +6,14 @@
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 import React from "react";
+import { Alert } from "react-native";
 import PrayerCategoryEditPage from "@/app/(app)/(stacks)/prayerCategoryEdit";
 import { getPrayerTopicCategoryList, getPrayerTopicList } from "@/utils/prayerTopicStorage";
 
 const mockBack = jest.fn();
+const mockPreventRemove = jest.fn();
 let mockParams: { category_id?: string } = {};
 
 jest.mock("@react-native-async-storage/async-storage", () => (
@@ -20,10 +22,7 @@ jest.mock("@react-native-async-storage/async-storage", () => (
 jest.mock("expo-router", () => ({
   router: { back: () => mockBack() },
   useLocalSearchParams: () => mockParams,
-}));
-jest.mock("@react-navigation/native", () => ({
-  useNavigation: () => ({ dispatch: jest.fn() }),
-  usePreventRemove: jest.fn(),
+  usePreventRemove: (...args: unknown[]) => mockPreventRemove(...args),
 }));
 jest.mock("react-native-safe-area-context", () => ({
   SafeAreaView: ({ children }: { children: React.ReactNode }) => children,
@@ -46,6 +45,7 @@ const setup = () => {
 
 beforeEach(async () => {
   mockBack.mockClear();
+  mockPreventRemove.mockClear();
   mockParams = {};
   await AsyncStorage.clear();
   await AsyncStorage.setItem("prayer-topic:list", JSON.stringify([topic("1"), topic("2", "pc-a"), topic("3", "pc-b")]));
@@ -91,4 +91,21 @@ it("이미 있는 이름이면 저장하지 않는다", async () => {
   fireEvent.press(getByTestId("prayer-category-save"));
   expect(await getPrayerTopicCategoryList()).toHaveLength(2);
   expect(mockBack).not.toHaveBeenCalled();
+});
+
+it("저장하지 않고 나가면 막던 것을 풀고 원래 이동을 이어 간다", async () => {
+  const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  const { findByTestId } = setup();
+  fireEvent.changeText(await findByTestId("prayer-category-name"), "중보기도");
+  const [isPrevented, onPrevented] = mockPreventRemove.mock.lastCall!;
+  expect(isPrevented).toBe(true);
+
+  const repeat = jest.fn();
+  onPrevented({ repeat });
+  expect(repeat).not.toHaveBeenCalled();
+  act(() => alert.mock.lastCall![2]![1].onPress!());
+
+  expect(repeat).toHaveBeenCalledTimes(1);
+  expect(mockPreventRemove.mock.lastCall![0]).toBe(false);
+  alert.mockRestore();
 });

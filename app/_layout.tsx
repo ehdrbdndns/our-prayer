@@ -13,7 +13,7 @@ import {
   QueryClient,
   QueryClientProvider
 } from '@tanstack/react-query';
-import { Audio } from 'expo-av';
+import { setAudioModeAsync } from 'expo-audio';
 import * as Notifications from 'expo-notifications';
 import { Slot } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -43,6 +43,10 @@ Notifications.setNotificationHandler({
   }),
 });
 
+export const unstable_settings = {
+  initialRouteName: '(app)',
+};
+
 export default function Root() {
   // Set up the auth context and render our layout inside of it.
   let [fontsLoaded] = useFonts({
@@ -59,11 +63,10 @@ export default function Root() {
   // Set the status bar style to light and set the audio mode
   useEffect(() => {
     const setAudioMode = async () => {
-      await Audio.setAudioModeAsync({
-        interruptionModeIOS: 2, // your experience's audio lowers the volume ("ducks") of audio from other apps while your audio plays.
-        interruptionModeAndroid: 2, // your experience's audio lowers the volume ("ducks") of audio from other apps while your audio plays.
-        playsInSilentModeIOS: true, //A boolean selecting if your experience's audio should play in silent mode on iOS.
-        staysActiveInBackground: true, // A boolean selecting if your experience's audio should continue to play when the app is in the background on Android and iOS.
+      await setAudioModeAsync({
+        interruptionMode: 'duckOthers', // your experience's audio lowers the volume ("ducks") of audio from other apps while your audio plays.
+        playsInSilentMode: true, // A boolean selecting if your experience's audio should play in silent mode.
+        shouldPlayInBackground: true, // A boolean selecting if your experience's audio should continue to play when the app is in the background.
       });
     };
 
@@ -94,7 +97,7 @@ export default function Root() {
       <AppNoticeModal />
       <AppProvider>
         <SessionProvider>
-          <Slot initialRouteName='(app)' />
+          <Slot />
         </SessionProvider>
       </AppProvider>
     </QueryClientProvider>
