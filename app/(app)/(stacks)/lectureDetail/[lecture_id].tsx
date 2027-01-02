@@ -19,7 +19,7 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { LinearGradient } from "expo-linear-gradient";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Animated, AppState, NativeEventSubscription, Pressable, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Alert, Animated, AppState, AppStateStatus, NativeEventSubscription, Pressable, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 // Intro duration in seconds
@@ -91,7 +91,7 @@ export default function Lecture() {
 
   const [mode, setMode] = useState<"timer" | "topic" | "text">('timer');
 
-  const appState = useRef(AppState.currentState);
+  const appState = useRef(AppState.currentState as AppStateStatus);
   const [appStateVisible, setAppStateVisible] = useState(appState.current);
 
   useEffect(() => {
@@ -236,6 +236,8 @@ export default function Lecture() {
       // 2. Amp 모드 전환
       if (!!amp && wasPlayingBeforeBackgroundRef.current) {
         amp.changeToForgroundState();
+        // 이어폰을 빼는 등 시스템이 멈춘 소리를 다시 재생한다.
+        await amp.resumeAudio();
       }
     }
 

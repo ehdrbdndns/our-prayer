@@ -10,7 +10,7 @@ import { moderateScale } from "@/utils/style";
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Keyboard, KeyboardAvoidingView, Platform, StyleSheet, TextInput, TouchableOpacity, TouchableWithoutFeedback, View } from "react-native";
+import { Alert, Keyboard, KeyboardAvoidingView, Platform, StyleSheet, TextInput, type TextInputInstance, TouchableOpacity, TouchableWithoutFeedback, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function HistoryDetailPage() {
@@ -20,7 +20,7 @@ export default function HistoryDetailPage() {
   const { data: historyDetail, isSuccess: isHistorySuccess } = useHistoryDetailQuery(history_id)
 
   const [note, setNote] = useState('');
-  const textInputRef = useRef<TextInput>(null);
+  const textInputRef = useRef<TextInputInstance>(null);
 
   const { mutate: updateHistoryMutate } = useUpdateHistoryMutation({
     params: {

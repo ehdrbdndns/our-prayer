@@ -1,9 +1,8 @@
 import { ASYNC_AUDIO_KEY } from "@/storage/asyncStorageKeys";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Audio } from "expo-av";
-import { Sound } from "expo-av/build/Audio";
 import * as FileSystem from 'expo-file-system/legacy';
 import { LectureAudioType } from "../utils/dataType";
+import Sound from "./Sound";
 
 type AudioMap = { [startTime: number]: LectureAudioType };
 type PlaybackOption = { shouldPlay: boolean; isLooping: boolean };
@@ -52,7 +51,7 @@ export default class Amp {
   private isPlaying: boolean;
   private bgmVolume: number;
 
-  private scheduleIdList: NodeJS.Timeout[] = [];
+  private scheduleIdList: ReturnType<typeof setTimeout>[] = [];
 
   constructor(lectureId: string, audios: LectureAudioType[], option: AmpOption = {}) {
     this.lectureId = lectureId;
@@ -90,9 +89,7 @@ export default class Amp {
         throw new Error(JSON.stringify({ code: 404, message: 'Audio file does not exist of FileSystem' }));
       }
 
-      const { sound } = await Audio.Sound.createAsync({ uri: fullFileUri }, option);
-
-      return sound;
+      return await Sound.load({ uri: fullFileUri }, option);
     } catch (e) {
       console.error(e);
       throw new Error(JSON.stringify({ code: 500, message: 'Failed to load audio' }));
@@ -101,8 +98,7 @@ export default class Amp {
 
   private async loadAudioFromSource(source: AudioSource, option: PlaybackOption) {
     if (source.kind === "module") {
-      const { sound } = await Audio.Sound.createAsync(source.module, option);
-      return sound;
+      return Sound.load(source.module, option);
     }
 
     return this.loadAudioFromStorageKey(source.storageKey, option);
@@ -115,8 +111,11 @@ export default class Amp {
   private async setBgmVolume(volume: number) {
     const safeVolume = this.normalizeVolume(volume);
     this.bgmVolume = safeVolume;
-    if (this.bgmSound) {
-      await this.bgmSound.setVolumeAsync(safeVolume);
+    this.bgmSound?.setVolume(safeVolume);
+
+    // The system may have paused the bgm (unplugged headphones, another app), so start it again.
+    if (this.isPlaying && this.isBgmOn && this.bgmSound && !this.bgmSound.isPlaying) {
+      await this.bgmSound.play();
     }
   }
 
@@ -133,15 +132,14 @@ export default class Amp {
 
   private async stopCurrentVoice() {
     if (this.currentVoiceSound) {
-      await this.currentVoiceSound.stopAsync();
+      const sound = this.currentVoiceSound;
       this.currentVoiceSound = null;
+      await sound.stop();
     }
   }
 
   private async pauseCurrentVoice() {
-    if (this.currentVoiceSound) {
-      await this.currentVoiceSound.pauseAsync();
-    }
+    this.currentVoiceSound?.pause();
   }
 
   /**
@@ -159,11 +157,10 @@ export default class Amp {
       this.bgmVolume = 1.0;
 
       // set silent audio
-      const { sound: silentSound } = await Audio.Sound.createAsync(
+      this.silentSound = await Sound.load(
         require('../assets/audio/silent.mp3'),
         { shouldPlay: false, isLooping: true }
       );
-      this.silentSound = silentSound;
 
       // set voice
       for (const audio of this.audios) {
@@ -171,8 +168,12 @@ export default class Amp {
         const source: AudioSource = { kind: "storage-key", storageKey: ASYNC_AUDIO_KEY(lecture_audio_id) };
         const sound = await this.loadAudioFromSource(source, { shouldPlay: false, isLooping: false });
 
-        sound.setOnPlaybackStatusUpdate(async (status) => {
-          if (status.isLoaded && status.didJustFinish) {
+        sound.setStatusListener(async (status) => {
+          if (status.didJustFinish) {
+            // A finished voice must not start again when the user resumes.
+            if (this.currentVoiceSound === sound) {
+              this.currentVoiceSound = null;
+            }
             await this.setBgmVolume(1.0);
           }
         });
@@ -182,19 +183,14 @@ export default class Amp {
       // set effects
       for (const [effectId, source] of Object.entries(this.effectSources)) {
         const sound = await this.loadAudioFromSource(source, { shouldPlay: false, isLooping: false });
-        sound.setOnPlaybackStatusUpdate(async (status) => {
-          if (!status.isLoaded) {
-            this.effectPlayingMap[effectId] = false;
-            return;
-          }
-
+        sound.setStatusListener(async (status) => {
           if (status.didJustFinish) {
             this.effectPlayingMap[effectId] = false;
             await this.restoreEffectBgmVolume(effectId);
             return;
           }
 
-          this.effectPlayingMap[effectId] = status.isPlaying;
+          this.effectPlayingMap[effectId] = status.playing;
         });
         this.effectSoundList[effectId] = sound;
         this.effectPlayingMap[effectId] = false;
@@ -217,28 +213,23 @@ export default class Amp {
     this.currentVoiceSound = null;
 
     if (this.bgmSound) {
-      await this.bgmSound.unloadAsync();
+      this.bgmSound.unload();
       this.bgmSound = undefined;
     }
 
     if (this.silentSound) {
-      await this.silentSound.unloadAsync();
+      this.silentSound.unload();
       this.silentSound = undefined;
     }
 
     for (const audio of this.audios) {
       const { lecture_audio_id } = audio;
-      const sound = this.voiceSoundList[lecture_audio_id];
-      if (sound) {
-        sound.setOnPlaybackStatusUpdate(null);
-        await sound.unloadAsync();
-      }
+      this.voiceSoundList[lecture_audio_id]?.unload();
     }
     this.voiceSoundList = {};
 
     for (const [effectId, sound] of Object.entries(this.effectSoundList)) {
-      sound.setOnPlaybackStatusUpdate(null);
-      await sound.unloadAsync();
+      sound.unload();
       this.effectPlayingMap[effectId] = false;
       this.effectRestoreBgmVolumeMap[effectId] = null;
     }
@@ -264,19 +255,19 @@ export default class Amp {
       const sound = this.voiceSoundList[lecture_audio_id];
 
       if (sound) {
-        await sound.playAsync();
         this.currentVoiceSound = sound;
+        await sound.play();
       }
     }
   }
 
   async resumeAudio() {
-    if (this.currentVoiceSound) {
-      await this.currentVoiceSound.playAsync();
-    }
+    await this.currentVoiceSound?.play();
 
-    if (this.bgmSound && this.isBgmOn) {
-      await this.bgmSound.playAsync();
+    if (this.isBgmOn) {
+      await this.bgmSound?.play();
+    } else {
+      await this.silentSound?.play();
     }
 
     this.isPlaying = true;
@@ -287,8 +278,9 @@ export default class Amp {
    */
   async playBgm() {
     if (this.bgmSound && this.silentSound) {
-      await this.silentSound.pauseAsync();
-      await this.bgmSound.playAsync();
+      // Start the next sound first: the audio session closes when nothing is playing.
+      await this.bgmSound.play();
+      this.silentSound.pause();
       this.isBgmOn = true;
     }
   }
@@ -298,9 +290,10 @@ export default class Amp {
    */
   async pauseBgm() {
     if (this.bgmSound && this.silentSound) {
-      await this.bgmSound.pauseAsync();
-      await this.silentSound.playAsync();
+      // The silent loop keeps the app alive in the background, so start it before pausing.
       this.isBgmOn = false;
+      await this.silentSound.play();
+      this.bgmSound.pause();
     }
   }
 
@@ -308,15 +301,13 @@ export default class Amp {
    * 모든 음성 파일을 일시정지합니다.
    */
   async pause() {
+    this.isPlaying = false;
+
     // pause bgm
-    if (this.bgmSound) {
-      await this.bgmSound.pauseAsync();
-    }
+    this.bgmSound?.pause();
 
     // pause playing voice
     await this.pauseCurrentVoice();
-
-    this.isPlaying = false;
   }
 
   async playEffect(effectId: string, option: EffectPlaybackOption = {}) {
@@ -335,12 +326,7 @@ export default class Amp {
     }
 
     try {
-      const status = await sound.getStatusAsync();
-      if (!status.isLoaded) {
-        return false;
-      }
-
-      if (status.isPlaying && !restart) {
+      if (sound.isPlaying && !restart) {
         this.effectPlayingMap[effectId] = true;
         return true;
       }
@@ -349,7 +335,7 @@ export default class Amp {
       this.effectRestoreBgmVolumeMap[effectId] = restoreBgmVolume;
       await this.setBgmVolume(bgmVolumeWhilePlaying);
 
-      await sound.replayAsync();
+      await sound.replay();
       return true;
     } catch (e) {
       console.error(e);
@@ -366,7 +352,7 @@ export default class Amp {
     }
 
     try {
-      await sound.stopAsync();
+      await sound.stop();
     } catch {
       // no-op
     } finally {
@@ -384,22 +370,20 @@ export default class Amp {
     for (const { lecture_audio_id, start_time } of this.audios) {
 
       const sound = this.voiceSoundList[lecture_audio_id];
-      const status = await sound.getStatusAsync();
-
-      if (!status.isLoaded || !status.durationMillis) {
+      if (!sound?.duration) {
         continue;
       }
 
       if (
         start_time <= elapsedTime
-        && elapsedTime < (start_time + status.durationMillis / 1000)
+        && elapsedTime < (start_time + sound.duration)
       ) {
-        await sound.setPositionAsync((elapsedTime - start_time) * 1000);
+        await sound.seekTo(elapsedTime - start_time);
 
         if (this.isPlaying) {
-          await sound.playAsync();
+          await sound.play();
         } else {
-          await sound.pauseAsync();
+          sound.pause();
         }
 
         hasAudio = true;
@@ -424,9 +408,7 @@ export default class Amp {
     // 모든 오디오 파일을 확인하면서 사용자가 조정한 시간에 맞는 오디오를 찾아 재생 예약
     for (const { lecture_audio_id, start_time } of this.audios) {
       const sound = this.voiceSoundList[lecture_audio_id];
-      const status = await sound.getStatusAsync();
-
-      if (!status.isLoaded || !status.durationMillis) {
+      if (!sound?.duration) {
         continue;
       }
 
@@ -436,7 +418,7 @@ export default class Amp {
         const timeoutId = setTimeout(async () => {
           // 새로운 음성 파일을 재생합니다.
           this.currentVoiceSound = sound;
-          this.currentVoiceSound.playAsync();
+          await sound.play();
 
           // 배경음악 볼륨 조절
           await this.setBgmVolume(0.2);

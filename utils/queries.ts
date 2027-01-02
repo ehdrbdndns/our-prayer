@@ -1,7 +1,7 @@
 import api from '@/utils/axios';
-import { AppInfoType, AppNoticeType, BibleType, HistoryType, LectureResponseType, PlanDetailResponseType, PlanResponseType, PrayerTopicDailyCheckType, PrayerTopicType, QuestionReplyType, QuestionType, UserType } from '@/utils/dataType';
+import { AppInfoType, AppNoticeType, BibleType, HistoryType, LectureResponseType, PlanDetailResponseType, PlanResponseType, PrayerTopicCategoryType, PrayerTopicDailyCheckType, PrayerTopicType, QuestionReplyType, QuestionType, UserType } from '@/utils/dataType';
 import { calculateToday } from '@/utils/date';
-import { getPrayerTopicCheckMap, getPrayerTopicList } from '@/utils/prayerTopicStorage';
+import { getFoldedPrayerTopicCategoryIds, getPrayerTopicCategoryList, getPrayerTopicCheckMap, getPrayerTopicList } from '@/utils/prayerTopicStorage';
 import { useNetInfo } from '@react-native-community/netinfo';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
@@ -225,6 +225,30 @@ export const usePrayerTopicQuery = () => {
   });
 }
 
+export const usePrayerTopicCategoryQuery = () => {
+  return useQuery<PrayerTopicCategoryType[]>({
+    queryKey: ['prayerTopicCategory'],
+    queryFn: async () => {
+      return await getPrayerTopicCategoryList();
+    },
+    placeholderData: [],
+    staleTime: 2 * 60 * 1000, // 2분
+    gcTime: 2 * 60 * 1000, // 2분
+  });
+}
+
+export const usePrayerTopicFoldedQuery = () => {
+  return useQuery<string[]>({
+    queryKey: ['prayerTopicFolded'],
+    queryFn: async () => {
+      return await getFoldedPrayerTopicCategoryIds();
+    },
+    placeholderData: [],
+    staleTime: 2 * 60 * 1000, // 2분
+    gcTime: 2 * 60 * 1000, // 2분
+  });
+}
+
 export const usePrayerTopicCheckQuery = (dateKey: string = calculateToday()) => {
   return useQuery<PrayerTopicDailyCheckType>({
     queryKey: ['prayerTopicCheck', dateKey],
@@ -264,11 +288,7 @@ export const useBibleQuery = () => {
   });
 }
 
-export const useUserQuery = ({
-  onSuccess
-}: {
-  onSuccess: (isAlarm: boolean) => void
-}) => {
+export const useUserQuery = ({ enabled = true }: { enabled?: boolean } = {}) => {
   const { isConnected } = useNetInfo();
   return useQuery<UserType>({
     queryKey: ["user"],
@@ -283,13 +303,11 @@ export const useUserQuery = ({
         }
       });
 
-      onSuccess(Boolean(res.data.alarm));
-
       return res.data;
     },
     staleTime: 2 * 60 * 60 * 1000, // 2시간
     gcTime: 2 * 60 * 60 * 1000, // 2시간,
-    enabled: !!isConnected
+    enabled: enabled && !!isConnected
   });
 }
 

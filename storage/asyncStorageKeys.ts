@@ -37,6 +37,12 @@ export const ASYNC_PRAYER_TOPIC_LIST = 'prayer-topic:list';
 // 기도 제목 체크 상태 저장 prefix (prayer-topic:checked:YYYY-MM-DD)
 export const ASYNC_PRAYER_TOPIC_CHECK_PREFIX = 'prayer-topic:checked:';
 
+// 기도 제목 카테고리 목록 저장
+export const ASYNC_PRAYER_TOPIC_CATEGORY_LIST = 'prayer-topic:categories';
+
+// 접어 둔 기도 제목 카테고리 ID 목록 저장
+export const ASYNC_PRAYER_TOPIC_FOLDED_LIST = 'prayer-topic:folded';
+
 export type AsyncPrayerEntryPath = '/lectureDetail/[lecture_id]' | '/freePrayer';
 
 export type AsyncIsPrayingType = {

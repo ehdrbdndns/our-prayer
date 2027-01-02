@@ -17,20 +17,38 @@ appId: com.ehdrbdndns.ourprayerwesdlmg8pomqcxfrwnqcj
       id: "prayer-topic-open-add-modal"
     timeout: 20000
 
-- tapOn:
-    id: "prayer-topic-open-add-modal"
+# The splash screen may still cover the button, so retry until the sheet opens.
+- repeat:
+    times: 5
+    commands:
+      - runFlow:
+          when:
+            notVisible:
+              id: "prayer-topic-create-input"
+          commands:
+            - tapOn:
+                id: "prayer-topic-open-add-modal"
+            - waitForAnimationToEnd
 
 - extendedWaitUntil:
-    visible: ".*새 기도 제목 추가.*"
+    visible:
+      id: "prayer-topic-create-input"
     timeout: 20000
 
 - evalScript: ${output.topicText = "E2E_PRAYER_TOPIC_" + Date.now()}
 
-- tapOn: ".*새로운 기도 제목을 입력하세요.*"
+- tapOn:
+    id: "prayer-topic-create-input"
 
 - inputText: ${output.topicText}
+# Maestro hides the keyboard while typing; wait until it is back and the sheet stops moving.
+- waitForAnimationToEnd
 
-- tapOn: ".*높음.*"
+- tapOn:
+    id: "prayer-topic-pick-priority"
+
+- tapOn:
+    id: "prayer-topic-priority-high"
 
 - tapOn:
     id: "prayer-topic-add"

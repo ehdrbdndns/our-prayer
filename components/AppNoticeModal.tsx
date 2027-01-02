@@ -102,7 +102,7 @@ export const AppNoticeModal = () => {
       animationType="fade"
       transparent
       visible={visible}
-      onRequestClose={() => null}
+      onRequestClose={() => {}}
     >
       <View style={styles.overlay}>
         <View style={styles.card}>

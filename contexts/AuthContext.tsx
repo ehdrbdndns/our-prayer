@@ -3,6 +3,7 @@ import { useStorageState } from '@/storage/useStorageState';
 import api from '@/utils/axios';
 import { registerForPushNotificationsAsync } from '@/utils/notification';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { cancelAllScheduledNotificationsAsync } from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 import { createContext, useContext, type PropsWithChildren } from 'react';
 
@@ -65,12 +66,16 @@ export function SessionProvider({ children }: PropsWithChildren) {
           setSession(JSON.stringify({
             name,
             expoPushToken,
-            alarm: expoPushToken !== ''
+            alarm: expoPushToken !== '',
+            alarm_off_by_permission: expoPushToken === '',
+            alarm_synced: true
           }));
         },
         signOut: async () => {
           await SecureStore.deleteItemAsync('accessToken');
           await SecureStore.deleteItemAsync('refreshToken');
+          // 예약된 알림은 저장소를 비워도 남으므로 먼저 지운다.
+          await cancelAllScheduledNotificationsAsync().catch((e) => console.error(e));
           await AsyncStorage.clear();
           setSession(null);
         },

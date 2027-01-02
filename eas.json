@@ -8,10 +8,10 @@
       "developmentClient": true,
       "distribution": "internal",
       "android": {
-        "image": "latest"
+        "image": "auto"
       },
       "ios": {
-        "image": "latest"
+        "image": "auto"
       }
     },
     "development-simulator": {
@@ -43,24 +43,28 @@
       "distribution": "internal",
       "channel": "main",
       "android": {
-        "image": "latest"
+        "image": "auto"
       },
       "ios": {
-        "image": "latest"
+        "image": "auto"
       }
     },
     "production": {
       "channel": "production",
       "autoIncrement": true,
       "android": {
-        "image": "latest"
+        "image": "auto"
       },
       "ios": {
-        "image": "latest"
+        "image": "auto"
       }
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "ios": {
+        "ascAppId": "6740837756"
+      }
+    }
   }
 }

@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end"
   },
   cardFilter: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     borderRadius: moderateScale(8),
     opacity: 0.7
   },

@@ -13,7 +13,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from "react-native";
+import { Alert, Keyboard, KeyboardAvoidingView, Platform, ScrollView, type ScrollViewInstance, StyleSheet, TextInput, TouchableOpacity, View, type ViewInstance } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 // Helper component for labeled inputs
@@ -32,9 +32,9 @@ const LabeledInput = ({
   placeholder: string;
   multiline?: boolean;
   keyboardType?: 'default' | 'numeric' | 'email-address' | 'phone-pad';
-  onFocus?: (ref: React.RefObject<View | null>) => void;
+  onFocus?: (ref: React.RefObject<ViewInstance | null>) => void;
 }) => {
-  const containerRef = useRef<View>(null);
+  const containerRef = useRef<ViewInstance>(null);
 
   return (
     <View ref={containerRef} style={styles.inputGroup}>
@@ -94,7 +94,7 @@ const OptionSelector = ({
 export default function RequestQuestion() {
   const { session } = useSession();
   const queryClient = useQueryClient();
-  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollViewRef = useRef<ScrollViewInstance>(null);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
 
   const [form, setForm] = useState({
@@ -193,7 +193,7 @@ export default function RequestQuestion() {
     setForm(prev => ({ ...prev, [field]: value }));
   };
 
-  const handleInputFocus = (inputRef: React.RefObject<View | null>) => {
+  const handleInputFocus = (inputRef: React.RefObject<ViewInstance | null>) => {
     // A short delay is often needed to allow the keyboard to start its animation
     setTimeout(() => {
       inputRef.current?.measure((_x, y) => {
@@ -466,13 +466,7 @@ const styles = StyleSheet.create({
     display: 'flex',
     width: '100%',
     justifyContent: 'space-between',
-    marginBottom: moderateScale(20),
-
-    ...Platform.select({
-      android: {
-        marginBottom: moderateScale(40)
-      }
-    })
+    marginBottom: Platform.OS === 'android' ? moderateScale(40) : moderateScale(20),
   },
   enterButton: {
     width: moderateScale(40),

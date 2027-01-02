@@ -1,10 +1,11 @@
 import { moderateScale } from "@/utils/style";
+import type { ReactElement } from "react";
 import { StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 
 type HeaderProps = {
-  prefix?: JSX.Element;
-  infix?: JSX.Element;
-  suffix?: JSX.Element;
+  prefix?: ReactElement;
+  infix?: ReactElement;
+  suffix?: ReactElement;
   style?: StyleProp<ViewStyle>;
 }
 

@@ -7,18 +7,16 @@ import CustomText from '@/components/text/CustomText';
 import { MediumText } from '@/components/text/MediumText';
 import { RegularText } from '@/components/text/RegularText';
 import { useSession } from '@/contexts/AuthContext';
-import { ASYNC_PERSONAL_PRAYER_ALARM_TIME } from '@/storage/asyncStorageKeys';
 import { calculateContinuousPrayerDays, calculateDaysSinceSignup, calculateTodayPrayerTime, calculateTotalPrayerTime } from '@/utils/date';
 import { useDeleteUserMutation, useUserMutation } from '@/utils/mutation';
-import { cancelPersonalPrayerNotificationsFromStorage, cancelStreakReminderNotification } from '@/utils/notification';
+import { cancelPersonalPrayerNotifications, cancelStreakReminderNotification, getPersonalPrayerHours, replacePersonalPrayerNotifications } from '@/utils/notification';
 import { useHistoryQuery, useUserQuery } from '@/utils/queries';
 import { moderateScale, scaleHeight } from "@/utils/style";
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQueryClient } from '@tanstack/react-query';
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Linking, Platform, RefreshControl, ScrollView, StyleSheet, Switch, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -32,12 +30,11 @@ export default function MyPage() {
 
   const [refreshing, setRefreshing] = useState(false);
   const [enableAlarm, setEnableAlarm] = useState(false);
+  const isChangingAlarmRef = useRef(false);
   const [name, setName] = useState('');
 
   const { data: history, isSuccess: isHistorySuccess } = useHistoryQuery();
-  const { data: user, isSuccess: isUserSuccess } = useUserQuery({
-    onSuccess: (isAlarm) => setEnableAlarm(isAlarm)
-  });
+  const { data: user, isSuccess: isUserSuccess } = useUserQuery();
 
   const { mutate: userMutate } = useUserMutation();
   const { mutate: deleteUserMutate } = useDeleteUserMutation({
@@ -80,73 +77,51 @@ export default function MyPage() {
   }
 
   const handleChangeAlarm = async () => {
+    if (isChangingAlarmRef.current) return;
+    isChangingAlarmRef.current = true;
+
     const newEnableAlarm = !enableAlarm;
 
-    // 알람 비활성화
-    if (!newEnableAlarm) {
-      await cancelPersonalPrayerNotificationsFromStorage();
-      await cancelStreakReminderNotification();
-    } else {
-      // 알람 활성화
-      const { status } = await Notifications.requestPermissionsAsync();
-      if (status !== 'granted') {
-        if (Platform.OS === 'ios') {
-          Linking.openURL('app-settings:')
-        } else {
-          Linking.openSettings();
+    try {
+      if (!newEnableAlarm) {
+        // 알람 비활성화
+        await cancelPersonalPrayerNotifications();
+        await cancelStreakReminderNotification();
+      } else {
+        // 알람 활성화
+        const { status } = await Notifications.requestPermissionsAsync();
+        if (status !== 'granted') {
+          if (Platform.OS === 'ios') {
+            Linking.openURL('app-settings:')
+          } else {
+            Linking.openSettings();
+          }
+          return;
         }
-        return;
+
+        await replacePersonalPrayerNotifications(await getPersonalPrayerHours());
       }
 
-      // schedule notifications from notificationIds
-      const notificationIds = await AsyncStorage.getItem(ASYNC_PERSONAL_PRAYER_ALARM_TIME);
-      if (notificationIds) {
-        const ids = JSON.parse(notificationIds);
-        Object.keys(ids).forEach(async (hour) => {
-          const notificationIds = [];
+      userMutate({ alarm: newEnableAlarm });
+      setEnableAlarm(newEnableAlarm);
 
-          // 10분 전 알림
-          const id1 = await Notifications.scheduleNotificationAsync({
-            content: {
-              title: "곧 기도 시간입니다.",
-              body: "기도 시간 10분 전입니다.",
-              sound: true,
-            },
-            trigger: {
-              type: Notifications.SchedulableTriggerInputTypes.DAILY,
-              hour: Number(hour) - 1,
-              minute: 50
-            },
-          });
-          notificationIds.push(id1);
-
-          // 본 시간 알림
-          const id2 = await Notifications.scheduleNotificationAsync({
-            content: {
-              title: "기도 시간입니다.",
-              body: "기도 시간입니다.",
-              sound: true,
-            },
-            trigger: {
-              type: Notifications.SchedulableTriggerInputTypes.DAILY,
-              hour: Number(hour),
-              minute: 0
-            },
-          });
-          notificationIds.push(id2);
-
-          ids[hour] = notificationIds;
-        });
-
-        await AsyncStorage.setItem(ASYNC_PERSONAL_PRAYER_ALARM_TIME, JSON.stringify(ids));
+      if (!!session) {
+        setSession(JSON.stringify({
+          ...JSON.parse(session),
+          alarm: newEnableAlarm,
+          alarm_off_by_permission: false,
+          alarm_synced: true
+        }));
       }
-    }
-
-    userMutate({ alarm: !enableAlarm });
-    setEnableAlarm(!enableAlarm);
-
-    if (!!session) {
-      setSession(JSON.stringify({ ...JSON.parse(session), alarm: !enableAlarm }));
+    } catch (e) {
+      console.error('Failed to change alarm', e);
+      if (newEnableAlarm) {
+        // 켜다가 실패하면 일부만 울리지 않도록 되돌린다.
+        await cancelPersonalPrayerNotifications().catch(() => undefined);
+      }
+      Alert.alert('알림 설정을 바꾸지 못했습니다.', '잠시 후 다시 시도해주세요.');
+    } finally {
+      isChangingAlarmRef.current = false;
     }
   }
 
