@@ -6,121 +6,28 @@ import Header from "@/components/Header";
 import { BoldText } from '@/components/text/BoldText';
 import { MediumText } from "@/components/text/MediumText";
 import { RegularText } from '@/components/text/RegularText';
-import { ASYNC_PERSONAL_PRAYER_ALARM_TIME } from '@/storage/asyncStorageKeys';
-import { cancelPersonalPrayerNotificationsFromStorage } from '@/utils/notification';
+import { formatPrayerHour, getPersonalPrayerHours, replacePersonalPrayerNotifications } from '@/utils/notification';
 import { moderateScale, scaleHeight } from "@/utils/style";
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as Notifications from 'expo-notifications';
 import { router } from "expo-router";
 import { useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-const TimeHashTable: { [key: number]: string } = {
-  1: '오전 1시', 2: '오전 2시', 3: '오전 3시', 4: '오전 4시', 5: '오전 5시', 6: '오전 6시',
-  7: '오전 7시', 8: '오전 8시', 9: '오전 9시', 10: '오전 10시', 11: '오전 11시', 12: '오전 12시',
-  13: '오후 1시', 14: '오후 2시', 15: '오후 3시', 16: '오후 4시', 17: '오후 5시', 18: '오후 6시',
-  19: '오후 7시', 20: '오후 8시', 21: '오후 9시', 22: '오후 10시', 23: '오후 11시', 24: '오후 12시'
-};
-
-// 1 ~ 24시간대 배열 생성
-const times = Array.from({ length: 24 }, (_, i) => i + 1);
-
-const saveNotificationIds = async (ids: { [hour: number]: string[] }) => {
-  try {
-    await AsyncStorage.setItem(ASYNC_PERSONAL_PRAYER_ALARM_TIME, JSON.stringify(ids));
-  } catch (e) {
-    console.error('Failed to save notification IDs', e);
-  }
-};
-
-const getNotificationIds = async () => {
-  try {
-    const ids = await AsyncStorage.getItem(ASYNC_PERSONAL_PRAYER_ALARM_TIME);
-    return ids ? JSON.parse(ids) : {};
-  } catch (e) {
-    console.error('Failed to fetch notification IDs', e);
-    return {};
-  }
-};
+// 밤 12시(0시)부터 오후 11시(23시)까지
+const times = Array.from({ length: 24 }, (_, hour) => hour);
 
 export default function PrayerTime() {
   const insets = useSafeAreaInsets();
 
-  const [selectedTimes, setSelectedTimes] = useState<boolean[]>(Array.from({ length: 24 }, () => false));
-  const [notificationIds, setNotificationIds] = useState<{ [hour: number]: string[] }>({});
+  const [selectedTimes, setSelectedTimes] = useState<boolean[]>(times.map(() => false));
+  const [isSaving, setIsSaving] = useState(false);
 
-  // 기존에 설정된 알림 ID 불러오기
+  // 기존에 설정된 시간 불러오기
   useEffect(() => {
-    const fetchNotificationIds = async () => {
-      const ids = await getNotificationIds();
-      setNotificationIds(ids);
-      Object.keys(ids).forEach((hour) => {
-        setSelectedTimes((prev) => {
-          const newTimes = [...prev];
-          newTimes[Number(hour)] = true;
-          return newTimes;
-        });
-      });
-    };
-
-    fetchNotificationIds();
+    getPersonalPrayerHours()
+      .then((hours) => setSelectedTimes(times.map((hour) => hours.includes(hour))))
+      .catch((e) => console.error('Failed to fetch prayer hours', e));
   }, []);
-
-  const scheduleNotification = async (hour: number) => {
-    const ids: string[] = [];
-
-    // 10분 전 알림
-    const id1 = await Notifications.scheduleNotificationAsync({
-      content: {
-        title: "곧 기도 시간입니다.",
-        body: "기도 시간 10분 전입니다.",
-        sound: true,
-      },
-      trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.DAILY,
-        hour: hour - 1,
-        minute: 50
-      },
-    });
-    ids.push(id1);
-
-    // 본 시간 알림
-    const id2 = await Notifications.scheduleNotificationAsync({
-      content: {
-        title: "기도 시간입니다.",
-        body: "기도를 시작하세요.",
-        sound: true,
-      },
-      trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.DAILY,
-        hour: hour,
-        minute: 0
-      },
-    });
-    ids.push(id2);
-
-    setNotificationIds((prev) => {
-      const newIds = { ...prev, [hour]: ids };
-      saveNotificationIds(newIds);
-      return newIds;
-    });
-  };
-
-  const cancelNotification = async (hour: number) => {
-    const ids = notificationIds[hour];
-    if (ids) {
-      for (const id of ids) {
-        await Notifications.cancelScheduledNotificationAsync(id);
-      }
-      setNotificationIds((prev) => {
-        const newIds = { ...prev };
-        delete newIds[hour];
-        saveNotificationIds(newIds);
-        return newIds;
-      });
-    }
-  }
 
   const onTimeSelect = (hour: number) => {
     setSelectedTimes((prev) => {
@@ -131,16 +38,18 @@ export default function PrayerTime() {
   }
 
   const onPressSave = async () => {
-    // 기존에 설정된 알림 취소
-    await cancelPersonalPrayerNotificationsFromStorage();
+    if (isSaving) return;
+    setIsSaving(true);
 
-    selectedTimes.forEach(async (selected, hour) => {
-      if (selected) {
-        await scheduleNotification(hour);
-      } else {
-        await cancelNotification(hour);
-      }
-    });
+    try {
+      await replacePersonalPrayerNotifications(times.filter((hour) => selectedTimes[hour]));
+    } catch (e) {
+      console.error('Failed to save prayer hours', e);
+      Alert.alert('저장하지 못했습니다.', '잠시 후 다시 시도해주세요.');
+      return;
+    } finally {
+      setIsSaving(false);
+    }
 
     Alert.alert('저장되었습니다.', '기도 시간이 저장되었습니다.',
       [
@@ -203,6 +112,7 @@ export default function PrayerTime() {
         suffix={
           <TouchableOpacity
             onPress={() => onPressSave()}
+            disabled={isSaving}
           >
             <MediumText
               fontSize={16}
@@ -245,7 +155,7 @@ export default function PrayerTime() {
               <View style={styles.buttonContent}>
                 {selectedTimes[time] ? <CheckedCircle /> : <UnCheckedCircle />}
                 <BoldText fontSize={12} lineHeight={22}>
-                  {TimeHashTable[time]}
+                  {formatPrayerHour(time)}
                 </BoldText>
               </View>
             </CustomButton>

@@ -288,11 +288,7 @@ export const useBibleQuery = () => {
   });
 }
 
-export const useUserQuery = ({
-  onSuccess
-}: {
-  onSuccess: (isAlarm: boolean) => void
-}) => {
+export const useUserQuery = ({ enabled = true }: { enabled?: boolean } = {}) => {
   const { isConnected } = useNetInfo();
   return useQuery<UserType>({
     queryKey: ["user"],
@@ -307,13 +303,11 @@ export const useUserQuery = ({
         }
       });
 
-      onSuccess(Boolean(res.data.alarm));
-
       return res.data;
     },
     staleTime: 2 * 60 * 60 * 1000, // 2시간
     gcTime: 2 * 60 * 60 * 1000, // 2시간,
-    enabled: !!isConnected
+    enabled: enabled && !!isConnected
   });
 }
 
